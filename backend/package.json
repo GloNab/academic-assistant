@@ -1,0 +1,28 @@
+{
+  "name": "academic-assistant-backend",
+  "version": "1.0.0",
+  "description": "Backend TypeScript + Express + viem",
+  "type": "module",
+  "main": "dist/server.js",
+  "scripts": {
+    "dev": "npx ts-node-esm src/server.ts",
+    "build": "tsc -p .",
+    "start": "node dist/server.js",
+    "test": "node --test dist/tests/api.integration.test.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.18.2",
+    "pdf-parse": "^1.1.1",
+    "viem": "^2.17.0"
+  },
+  "devDependencies": {
+    "@types/cors": "^2.8.17",
+    "@types/express": "^4.17.21",
+    "@types/node": "^20.12.0",
+    "@types/pdf-parse": "^1.1.4",
+    "hardhat": "^2.22.0",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.4.0"
+  }
+}

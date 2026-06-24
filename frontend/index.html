@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Academic Assistant DApp</title>
+  <link rel="stylesheet" href="shared/style.css">
+  <style>
+    .landing {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+      text-align: center;
+    }
+    .landing-logo { font-size: 4rem; margin-bottom: 1rem; animation: float 3s ease-in-out infinite; }
+    @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
+    .landing h1 { margin-bottom: .6rem; }
+    .landing p  { color:var(--dust); max-width:440px; margin:0 auto 2.5rem; }
+    .portal-cards { display: flex; gap: 1.4rem; flex-wrap: wrap; justify-content: center; margin-top: 1rem; }
+    .portal-card {
+      width: 220px;
+      background: #fff;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 2rem 1.5rem;
+      text-decoration: none;
+      color: var(--ink);
+      transition: all var(--transition);
+      box-shadow: 0 2px 12px var(--shadow);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: .7rem;
+    }
+    .portal-card:hover { transform: translateY(-4px); box-shadow: 0 10px 30px var(--shadow); border-color: var(--sage); }
+    .portal-card .icon { font-size: 2.5rem; }
+    .portal-card h3   { font-size: 1.1rem; }
+    .portal-card p    { font-size: .82rem; color: var(--dust); text-align:center; }
+    .portal-card.prof { border-top: 4px solid var(--forest); }
+    .portal-card.stud { border-top: 4px solid var(--terracotta); }
+  </style>
+</head>
+<body>
+  <div class="landing">
+    <div class="landing-logo">🌿</div>
+    <h1>Academic Assistant</h1>
+    <p>Plateforme académique décentralisée sur Ethereum. Annonces vérifiées on-chain, documents SHA-256, signatures MetaMask.</p>
+    <div class="portal-cards">
+      <a href="professor/index.html" class="portal-card prof">
+        <span class="icon">🎓</span>
+        <h3>Professeur</h3>
+        <p>Publier des annonces et déposer des documents sur la blockchain.</p>
+      </a>
+      <a href="student/index.html" class="portal-card stud">
+        <span class="icon">📚</span>
+        <h3>Étudiant</h3>
+        <p>Consulter les annonces, les acquitter via MetaMask et interroger l'IA.</p>
+      </a>
+    </div>
+  </div>
+</body>
+</html>

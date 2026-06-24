@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Academic Assistant — Espace Étudiant</title>
+  <link rel="stylesheet" href="../shared/style.css">
+  <style>
+    .connect-hero {
+      background: linear-gradient(135deg, var(--terracotta) 0%, var(--clay) 100%);
+      color: #fff; padding: 1.8rem 2rem; border-radius: var(--radius-lg);
+      margin-bottom: 1.5rem; display: flex; align-items: center;
+      justify-content: space-between; flex-wrap: wrap; gap: 1rem;
+    }
+    .connect-hero h2 { color:#fff; font-size:1.1rem; margin-bottom:.25rem; }
+    .connect-hero p  { color:rgba(255,255,255,.8); font-size:.85rem; }
+    .wallet-address  { font-family:var(--font-mono); font-size:.78rem; }
+    .group-row { display:flex; align-items:center; gap:.8rem; margin-bottom:1.2rem; flex-wrap:wrap; }
+    .group-row label { margin:0; text-transform:none; font-size:.88rem; }
+    .group-row input { width:140px; margin:0; }
+    .ann-ack-btn { background:var(--terracotta);color:#fff;border:none;border-radius:var(--radius-sm);
+      padding:.3rem .75rem;font-size:.78rem;cursor:pointer;font-family:var(--font-sans);font-weight:500;
+      transition:background var(--transition);margin-left:auto; }
+    .ann-ack-btn:hover { background:var(--clay); }
+    .ann-ack-btn:disabled { opacity:.5;cursor:not-allowed; }
+    .acked-badge { font-size:.75rem;color:var(--sage);font-family:var(--font-mono);font-weight:600;margin-left:auto; }
+    .network-info { background:var(--parchment);border:1px solid var(--border);border-radius:var(--radius-md);
+      padding:.8rem 1.1rem;font-size:.82rem;margin-bottom:1.2rem; }
+    .network-info code { font-family:var(--font-mono);font-size:.77rem;background:var(--cream);padding:.1rem .3rem;border-radius:3px; }
+    .verify-zone { border:2px dashed var(--border);border-radius:var(--radius-lg);padding:2rem;text-align:center;
+      cursor:pointer;transition:all var(--transition);background:var(--paper);color:var(--dust);margin-bottom:1rem; }
+    .verify-zone:hover,.verify-zone.drag-over { border-color:var(--sage);background:rgba(90,122,58,.04);color:var(--forest); }
+    .verify-result { padding:1rem;border-radius:var(--radius-md);margin-top:.8rem;font-size:.88rem; }
+    .verify-result.ok  { background:#edf7e0;border-left:3px solid var(--sage);color:var(--forest); }
+    .verify-result.bad { background:#fdecea;border-left:3px solid #d43a3a;color:#8b1a1a; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <a class="navbar-brand" href="index.html"><span class="leaf">🌿</span>Academic Assistant</a>
+    <div class="navbar-right">
+      <div id="health-badge"><span class="hd"></span><span id="health-text">Réseau…</span></div>
+      <div class="navbar-role" style="background:rgba(196,98,45,.25);border-color:rgba(196,98,45,.4)">
+        <span class="dot"></span>Étudiant
+      </div>
+    </div>
+  </nav>
+
+  <div class="page-container">
+    <!-- MetaMask -->
+    <div class="connect-hero">
+      <div>
+        <h2>🦊 Connexion MetaMask</h2>
+        <p id="wallet-status">Connectez votre wallet pour accéder à toutes les fonctionnalités.</p>
+      </div>
+      <button class="btn" id="btn-connect" style="background:#fff;color:var(--terracotta);font-weight:600">Connecter</button>
+    </div>
+
+    <!-- Groupe étudiant -->
+    <div class="group-row">
+      <label>Mon groupe :</label>
+      <input type="text" id="my-group" placeholder="ex: MF1" style="width:120px">
+      <button class="btn btn-ghost" id="btn-apply-group" style="font-size:.82rem;padding:.4rem .9rem">Appliquer</button>
+      <span style="font-size:.78rem;color:var(--dust)">Filtre les annonces et le chat par groupe</span>
+    </div>
+
+    <div class="network-info">
+      ⚙️ Réseau : <strong>Hardhat Local</strong> — RPC <code>http://127.0.0.1:8545</code> · Chain ID <code>31337</code>
+    </div>
+
+    <!-- Tabs -->
+    <div class="tab-bar">
+      <button class="tab active" data-tab="announcements">📢 Annonces</button>
+      <button class="tab" data-tab="documents">📁 Documents</button>
+      <button class="tab" data-tab="verify">🔍 Vérifier</button>
+      <button class="tab" data-tab="chat">🤖 Assistant IA</button>
+    </div>
+
+    <!-- Tab: Annonces -->
+    <div class="tab-panel active" id="tab-announcements">
+      <div style="display:flex;gap:.8rem;align-items:center;margin-bottom:1rem;flex-wrap:wrap">
+        <input type="text" id="filter-group" placeholder="Filtrer par groupe…" style="width:180px;margin:0">
+        <button class="btn btn-ghost" id="btn-refresh">🔄 Actualiser</button>
+      </div>
+      <div id="ann-list"></div>
+    </div>
+
+    <!-- Tab: Documents -->
+    <div class="tab-panel" id="tab-documents">
+      <div style="display:flex;gap:.8rem;align-items:center;margin-bottom:1rem;flex-wrap:wrap">
+        <input type="text" id="filter-doc-group" placeholder="Filtrer par groupe…" style="width:180px;margin:0">
+        <button class="btn btn-ghost" id="btn-refresh-docs">🔄 Actualiser</button>
+      </div>
+      <div id="doc-list"><div style="text-align:center;padding:1.5rem;color:var(--dust)">Chargement…</div></div>
+      <div class="alert alert-info" style="margin-top:1rem;font-size:.82rem">
+        ℹ️ Les documents sont stockés chez votre professeur. Seul leur hash SHA-256 est enregistré on-chain pour garantir leur intégrité. Utilisez l'onglet <strong>Vérifier</strong> pour contrôler l'authenticité d'un fichier.
+      </div>
+    </div>
+
+    <!-- Tab: Vérificateur de document -->
+    <div class="tab-panel" id="tab-verify">
+      <div class="card">
+        <div class="section-header">
+          <h2>Vérificateur de document</h2>
+          <span class="badge">SHA-256 on-chain</span>
+        </div>
+        <p style="font-size:.88rem;color:var(--dust);margin-bottom:1.2rem">
+          Glissez un fichier ici pour vérifier qu'il correspond exactement au document enregistré par votre professeur on-chain. Toute modification du fichier produit un hash différent.
+        </p>
+        <div class="verify-zone" id="verify-zone">
+          <span style="font-size:2rem;display:block;margin-bottom:.5rem">🔍</span>
+          <strong>Glissez votre fichier ici</strong>
+          <p style="font-size:.82rem;margin-top:.3rem">ou cliquez pour choisir</p>
+          <input type="file" id="verify-file-input" style="display:none">
+        </div>
+        <div id="verify-result"></div>
+      </div>
+    </div>
+
+    <!-- Tab: Chat -->
+    <div class="tab-panel" id="tab-chat">
+      <div class="card">
+        <div class="section-header">
+          <h2>Assistant IA</h2>
+          <span class="badge">RAG local</span>
+        </div>
+        <p style="margin-bottom:1rem;font-size:.88rem;color:var(--dust)">
+          Posez vos questions sur les annonces et documents de votre groupe. L'assistant filtre les réponses selon votre groupe.
+        </p>
+        <div class="chat-window" id="chat-window">
+          <div class="chat-msg bot">
+            <span class="bot-label">Académique AI</span>
+            Bonjour ! Je suis votre assistant académique. Posez-moi une question sur vos cours, annonces ou documents.
+          </div>
+        </div>
+        <div class="chat-input-row">
+          <input type="text" id="chat-input" placeholder="Votre question…">
+          <button class="btn btn-primary" id="btn-chat">Envoyer</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { healthCheck, listAnnouncements, acknowledgeAnnouncement, formatTimestamp } from '../shared/api.js';
+
+    const API = "http://localhost:3001/api";
+    let walletAddress = null;
+    let myGroup = "";
+
+    // ── Health ──
+    async function updateHealth() {
+      const badge = document.getElementById('health-badge');
+      const text  = document.getElementById('health-text');
+      try { await healthCheck(); badge.className='online'; text.textContent='En ligne'; }
+      catch { badge.className='offline'; text.textContent='Hors ligne'; }
+    }
+    updateHealth(); setInterval(updateHealth, 15000);
+
+    // ── Groupe ──
+    document.getElementById('btn-apply-group').addEventListener('click', () => {
+      myGroup = document.getElementById('my-group').value.trim();
+      document.getElementById('filter-group').value = myGroup;
+      document.getElementById('filter-doc-group').value = myGroup;
+      loadAnnouncements(); loadDocuments();
+    });
+
+    // ── MetaMask ──
+    document.getElementById('btn-connect').addEventListener('click', async () => {
+      if (!window.ethereum) { alert('MetaMask non installé !'); return; }
+      try {
+        const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+        walletAddress = accounts[0];
+        document.getElementById('wallet-status').innerHTML =
+          `Connecté : <span class="wallet-address">${walletAddress}</span>`;
+        document.getElementById('btn-connect').textContent = '✅ Connecté';
+        document.getElementById('btn-connect').disabled = true;
+        loadAnnouncements();
+      } catch(e) { alert('Connexion refusée : ' + e.message); }
+    });
+
+    // ── Tabs ──
+    document.querySelectorAll('.tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+        tab.classList.add('active');
+        document.getElementById('tab-' + tab.dataset.tab).classList.add('active');
+        if (tab.dataset.tab === 'documents') loadDocuments();
+      });
+    });
+
+    // ── Annonces ──
+    async function loadAnnouncements() {
+      const group = document.getElementById('filter-group').value.trim() || myGroup;
+      const list  = document.getElementById('ann-list');
+      list.innerHTML = '<div style="text-align:center;padding:1.5rem;color:var(--dust)">Chargement…</div>';
+      try {
+        const { announcements, total } = await listAnnouncements(group);
+        if (total === 0) {
+          list.innerHTML = '<div class="empty-state"><span class="empty-icon">📭</span>Aucune annonce.</div>'; return;
+        }
+        list.innerHTML = '';
+        announcements.forEach(a => {
+          const item = document.createElement('div');
+          item.className = 'ann-item';
+          item.innerHTML = `
+            <span class="ann-id">#${a.id}</span>
+            <span class="ann-content">${esc(a.content || a.contentHash)}</span>
+            <div class="ann-footer">
+              <span class="tag tag-category">${esc(a.category)}</span>
+              <span class="tag tag-group">${esc(a.targetGroup)}</span>
+              <span class="ann-time">${formatTimestamp(a.timestamp)}</span>
+            </div>
+            <div class="ack-row" style="margin-top:.4rem">
+              ${walletAddress
+                ? `<button class="ann-ack-btn" data-id="${a.id}">🖊 J'ai lu — Acquitter</button>`
+                : '<span style="font-size:.75rem;color:var(--dust)">Connectez MetaMask pour acquitter</span>'}
+            </div>`;
+          list.appendChild(item);
+        });
+        list.querySelectorAll('.ann-ack-btn').forEach(btn => {
+          btn.addEventListener('click', () => ackAnn(btn));
+        });
+      } catch(e) {
+        list.innerHTML = `<div class="alert alert-error">❌ ${e.message}</div>`;
+      }
+    }
+
+    async function ackAnn(btn) {
+      if (!walletAddress) { alert('Connectez MetaMask d\'abord.'); return; }
+      const id = Number(btn.dataset.id);
+      btn.disabled = true; btn.textContent = '⏳ Signature…';
+      try {
+        const message   = `I acknowledge announcement ${id}`;
+        const signature = await window.ethereum.request({ method: 'personal_sign', params: [message, walletAddress] });
+        btn.textContent = '⏳ Envoi…';
+        await acknowledgeAnnouncement(id, signature, walletAddress);
+        btn.replaceWith(Object.assign(document.createElement('span'), { className: 'acked-badge', textContent: '✅ Acquittée' }));
+      } catch(e) {
+        btn.disabled = false; btn.textContent = '🖊 J\'ai lu — Acquitter';
+        const errMsg = e.message.includes('409') || e.message.includes('Déjà') ? 'Déjà acquittée.' : e.message;
+        btn.closest('.ann-item').querySelector('.ack-row')
+          .insertAdjacentHTML('afterbegin', `<div class="alert alert-error" style="margin-bottom:.4rem;font-size:.8rem">❌ ${errMsg}</div>`);
+      }
+    }
+
+    document.getElementById('btn-refresh').addEventListener('click', loadAnnouncements);
+    document.getElementById('filter-group').addEventListener('input', loadAnnouncements);
+    loadAnnouncements();
+
+    // ── Documents ──
+    async function loadDocuments() {
+      const group = document.getElementById('filter-doc-group').value.trim() || myGroup;
+      const list  = document.getElementById('doc-list');
+      list.innerHTML = '<div style="text-align:center;padding:1.5rem;color:var(--dust)">Chargement…</div>';
+      try {
+        const url = group ? `${API}/documents?group=${encodeURIComponent(group)}` : `${API}/documents`;
+        const r   = await fetch(url);
+        const { documents, total } = await r.json();
+        if (total === 0) {
+          list.innerHTML = '<div class="empty-state"><span class="empty-icon">📭</span>Aucun document disponible.</div>'; return;
+        }
+        list.innerHTML = documents.map(d => `
+          <div class="ann-item">
+            <span class="ann-id">#${d.id}</span>
+            <span class="ann-content">📄 ${esc(d.filename)}</span>
+            <div class="ann-footer">
+              <span class="tag tag-group">${esc(d.targetGroup)}</span>
+              <span style="font-family:var(--font-mono);font-size:.7rem;color:var(--dust)" title="${d.fileHash}">${d.fileHash.slice(0,22)}…</span>
+              <span class="ann-time">${formatTimestamp(d.timestamp)}</span>
+            </div>
+            <span style="font-size:.72rem;color:var(--moss);margin-top:.2rem">
+              💡 Pour vérifier ce fichier, allez dans l'onglet <strong>Vérifier</strong> et glissez votre copie.
+            </span>
+          </div>`).join('');
+      } catch(e) {
+        list.innerHTML = `<div class="alert alert-error">❌ ${e.message}</div>`;
+      }
+    }
+    document.getElementById('btn-refresh-docs').addEventListener('click', loadDocuments);
+    document.getElementById('filter-doc-group').addEventListener('input', loadDocuments);
+
+    // ── Vérificateur de document ──
+    const verifyZone  = document.getElementById('verify-zone');
+    const verifyInput = document.getElementById('verify-file-input');
+    const verifyResult = document.getElementById('verify-result');
+
+    verifyZone.addEventListener('click', () => verifyInput.click());
+    verifyZone.addEventListener('dragover', e => { e.preventDefault(); verifyZone.classList.add('drag-over'); });
+    verifyZone.addEventListener('dragleave', () => verifyZone.classList.remove('drag-over'));
+    verifyZone.addEventListener('drop', e => { e.preventDefault(); verifyZone.classList.remove('drag-over'); if (e.dataTransfer.files[0]) verifyFile(e.dataTransfer.files[0]); });
+    verifyInput.addEventListener('change', () => { if (verifyInput.files[0]) verifyFile(verifyInput.files[0]); });
+
+    async function verifyFile(file) {
+      verifyResult.innerHTML = '<div style="text-align:center;color:var(--dust);padding:1rem">⏳ Calcul du hash SHA-256…</div>';
+      const reader = new FileReader();
+      reader.onload = async (e) => {
+        const base64 = e.target.result.split(',')[1];
+        try {
+          const r = await fetch(`${API}/verify-document`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ fileBase64: base64, filename: file.name }),
+          });
+          const data = await r.json();
+          const ok = data.verified;
+          verifyResult.innerHTML = `
+            <div class="verify-result ${ok ? 'ok' : 'bad'}">
+              <strong>${ok ? '✅ Document authentique' : '❌ Document non reconnu'}</strong><br>
+              ${esc(data.message)}<br>
+              <span style="font-family:var(--font-mono);font-size:.72rem;margin-top:.4rem;display:block">
+                Hash SHA-256 : ${data.fileHash}
+              </span>
+            </div>`;
+        } catch(err) {
+          verifyResult.innerHTML = `<div class="verify-result bad">❌ Erreur : ${err.message}</div>`;
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // ── Chat IA ──
+    const chatWindow = document.getElementById('chat-window');
+    const chatInput  = document.getElementById('chat-input');
+    const btnChat    = document.getElementById('btn-chat');
+
+    function appendMsg(text, role) {
+      const msg = document.createElement('div');
+      msg.className = `chat-msg ${role}`;
+      if (role === 'bot') msg.innerHTML = `<span class="bot-label">Académique AI</span>${esc(text)}`;
+      else msg.textContent = text;
+      chatWindow.appendChild(msg);
+      chatWindow.scrollTop = chatWindow.scrollHeight;
+    }
+
+    async function sendChat() {
+      const q = chatInput.value.trim();
+      if (!q) return;
+      appendMsg(q, 'user');
+      chatInput.value = '';
+      btnChat.disabled = true;
+      const typing = document.createElement('div');
+      typing.className = 'chat-msg bot';
+      typing.innerHTML = '<span class="bot-label">Académique AI</span><em style="color:var(--dust)">Recherche en cours…</em>';
+      chatWindow.appendChild(typing);
+      chatWindow.scrollTop = chatWindow.scrollHeight;
+      try {
+        const group = document.getElementById('my-group').value.trim() || myGroup;
+        const r = await fetch(`${API}/chat`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ question: q, studentGroup: group || undefined, studentAddress: walletAddress || undefined }),
+        });
+        const { answer } = await r.json();
+        typing.remove();
+        appendMsg(answer, 'bot');
+      } catch(e) {
+        typing.remove();
+        appendMsg('Erreur : ' + e.message, 'bot');
+      } finally {
+        btnChat.disabled = false;
+        chatInput.focus();
+      }
+    }
+
+    btnChat.addEventListener('click', sendChat);
+    chatInput.addEventListener('keydown', e => { if (e.key === 'Enter') sendChat(); });
+
+    function esc(s) {
+      return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    }
+  </script>
+</body>
+</html>
